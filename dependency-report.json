@@ -1,0 +1,191 @@
+{
+  "namespace": "payments",
+  "workloads": [
+    {
+      "name": "ledger-api",
+      "kind": "Deployment",
+      "desired_replicas": 3,
+      "ready_replicas": 3,
+      "containers": [
+        {
+          "name": "ledger-api",
+          "image": "IMAGE_PLACEHOLDER"
+        }
+      ],
+      "config_dependencies": [
+        {
+          "kind": "ConfigMap",
+          "name": "ledger-api-config",
+          "key": "APP_ENV",
+          "source": "env.valueFrom"
+        },
+        {
+          "kind": "ConfigMap",
+          "name": "ledger-api-config",
+          "key": "LOG_LEVEL",
+          "source": "env.valueFrom"
+        },
+        {
+          "kind": "Secret",
+          "name": "ledger-api-secrets",
+          "key": "STRIPE_API_KEY",
+          "source": "env.valueFrom"
+        },
+        {
+          "kind": "Secret",
+          "name": "ledger-api-secrets",
+          "key": "DB_PASSWORD",
+          "source": "env.valueFrom"
+        }
+      ],
+      "service_account": "ledger-api"
+    },
+    {
+      "name": "reporting",
+      "kind": "Deployment",
+      "desired_replicas": 1,
+      "ready_replicas": 1,
+      "containers": [
+        {
+          "name": "client",
+          "image": "curlimages/curl:8.8.0"
+        }
+      ],
+      "config_dependencies": [],
+      "service_account": "reporting"
+    }
+  ],
+  "services": [
+    {
+      "name": "ledger-api",
+      "type": "ClusterIP",
+      "selector": {
+        "app": "ledger-api"
+      },
+      "ready_endpoint_addresses": [
+        "10.244.1.2",
+        "10.244.4.2",
+        "10.244.2.3"
+      ]
+    }
+  ],
+  "ingresses": [
+    {
+      "name": "ledger-api-ingress",
+      "rules": [
+        {
+          "host": "ledger.local",
+          "paths": [
+            {
+              "path": "/",
+              "service": "ledger-api",
+              "port": 8080
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "Deployment/ledger-api",
+      "to": "PodTemplate/ledger-api",
+      "relationship": "defines",
+      "evidence": "deployment.spec.template",
+      "confidence": "confirmed"
+    },
+    {
+      "from": "Deployment/ledger-api",
+      "to": "ConfigMap/ledger-api-config",
+      "relationship": "references",
+      "evidence": "env.valueFrom",
+      "confidence": "configured"
+    },
+    {
+      "from": "Deployment/ledger-api",
+      "to": "ConfigMap/ledger-api-config",
+      "relationship": "references",
+      "evidence": "env.valueFrom",
+      "confidence": "configured"
+    },
+    {
+      "from": "Deployment/ledger-api",
+      "to": "Secret/ledger-api-secrets",
+      "relationship": "references",
+      "evidence": "env.valueFrom",
+      "confidence": "configured"
+    },
+    {
+      "from": "Deployment/ledger-api",
+      "to": "Secret/ledger-api-secrets",
+      "relationship": "references",
+      "evidence": "env.valueFrom",
+      "confidence": "configured"
+    },
+    {
+      "from": "Deployment/ledger-api",
+      "to": "ServiceAccount/ledger-api",
+      "relationship": "uses",
+      "evidence": "deployment.spec.template.spec.serviceAccountName",
+      "confidence": "configured"
+    },
+    {
+      "from": "Deployment/reporting",
+      "to": "PodTemplate/reporting",
+      "relationship": "defines",
+      "evidence": "deployment.spec.template",
+      "confidence": "confirmed"
+    },
+    {
+      "from": "Deployment/reporting",
+      "to": "ServiceAccount/reporting",
+      "relationship": "uses",
+      "evidence": "deployment.spec.template.spec.serviceAccountName",
+      "confidence": "configured"
+    },
+    {
+      "from": "Service/ledger-api",
+      "to": "Pod/ledger-api-7cbb9d99fb-46p2j",
+      "relationship": "selector_matches",
+      "evidence": "service.spec.selector matches pod.metadata.labels",
+      "confidence": "configured",
+      "pod_phase": "Running"
+    },
+    {
+      "from": "Service/ledger-api",
+      "to": "Pod/ledger-api-7cbb9d99fb-7g5qt",
+      "relationship": "selector_matches",
+      "evidence": "service.spec.selector matches pod.metadata.labels",
+      "confidence": "configured",
+      "pod_phase": "Running"
+    },
+    {
+      "from": "Service/ledger-api",
+      "to": "Pod/ledger-api-7cbb9d99fb-bfgh4",
+      "relationship": "selector_matches",
+      "evidence": "service.spec.selector matches pod.metadata.labels",
+      "confidence": "configured",
+      "pod_phase": "Running"
+    },
+    {
+      "from": "Service/ledger-api",
+      "to": "Pod/ledger-api-856b476664-x8468",
+      "relationship": "selector_matches",
+      "evidence": "service.spec.selector matches pod.metadata.labels",
+      "confidence": "configured",
+      "pod_phase": "Pending"
+    },
+    {
+      "from": "Ingress/ledger-api-ingress",
+      "to": "Service/ledger-api",
+      "relationship": "routes_to",
+      "evidence": "ingress.spec.rules.http.paths.backend",
+      "confidence": "configured"
+    }
+  ],
+  "limitations": [
+    "This report describes Kubernetes configuration and ownership.",
+    "It does not prove application-level calls or external dependency health.",
+    "Secret values are never read or printed."
+  ]
+}
